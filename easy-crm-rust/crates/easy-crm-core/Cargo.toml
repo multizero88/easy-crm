@@ -1,0 +1,12 @@
+[package]
+name = "easy-crm-core"
+version = "3.0.0"
+edition = "2021"
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
+sqlx = { version = "0.7", features = ["runtime-tokio-rustls", "postgres", "chrono", "rust_decimal"] }
+rust_decimal = { version = "1.33", features = ["serde-float"] }
+thiserror = "1.0"

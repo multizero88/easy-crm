@@ -1,0 +1,7 @@
+[workspace]
+members = [
+    "crates/easy-crm-core",
+    "crates/easy-crm-server",
+    "crates/easy-crm-desktop",
+]
+resolver = "2"

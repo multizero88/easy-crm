@@ -1,0 +1,14 @@
+[package]
+name = "easy-crm-desktop"
+version = "3.0.0"
+edition = "2021"
+
+[dependencies]
+easy-crm-core = { path = "../easy-crm-core" }
+easy-crm-server = { path = "../easy-crm-server" }
+tokio = { version = "1", features = ["full"] }
+wry = "0.41"
+tao = "0.28"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+anyhow = "1.0"
