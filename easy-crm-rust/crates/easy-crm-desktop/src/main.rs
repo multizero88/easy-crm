@@ -25,7 +25,7 @@ static ICON_PNG: &[u8] = include_bytes!("../icon.png");
 static APP_ICO: &[u8] = include_bytes!("../app.ico");
 
 fn extract_assets() -> (PathBuf, PathBuf, PathBuf) {
-    let base = std::env::temp_dir().join("easy-crm-assets-v322");
+    let base = std::env::temp_dir().join("easy-crm-assets-v323");
     let tpl_dir = base.join("templates");
     let css_dir = base.join("static").join("css");
     let js_dir = base.join("static").join("js");
@@ -179,7 +179,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 listener,
                 tpl_str,
                 static_str,
-                "3.22 (Rust Desktop Native)".into(),
+                "3.23 (Rust Desktop Native)".into(),
             )
             .await
             {

@@ -63,7 +63,7 @@ async fn fetch_latest_release(force: bool) -> Option<GitHubReleaseInfo> {
     }
 
     let client = match reqwest::Client::builder()
-        .user_agent("EasyCRM-Desktop/3.22")
+        .user_agent("EasyCRM-Desktop/3.23")
         .timeout(std::time::Duration::from_secs(6))
         .build()
     {
@@ -163,7 +163,7 @@ pub async fn version(
     State(state): State<SharedState>,
     Query(query): Query<VersionQuery>,
 ) -> impl IntoResponse {
-    let clean_ver = state.version.split_whitespace().next().unwrap_or("3.22");
+    let clean_ver = state.version.split_whitespace().next().unwrap_or("3.23");
     let is_server_mode = state.version.contains("Server");
     let force = query.force.as_deref() == Some("1");
 
@@ -429,7 +429,7 @@ pub async fn download_apk() -> impl IntoResponse {
 
 pub async fn index(State(state): State<SharedState>) -> impl IntoResponse {
     let index_path = Path::new(&state.templates_dir).join("index.html");
-    let clean_ver = state.version.split_whitespace().next().unwrap_or("3.22");
+    let clean_ver = state.version.split_whitespace().next().unwrap_or("3.23");
 
     match tokio::fs::read_to_string(&index_path).await {
         Ok(content) => {

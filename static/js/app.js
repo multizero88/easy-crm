@@ -16749,6 +16749,60 @@ function startNewAuditRevision() {
     .catch(err => alert("Сетевая ошибка: " + err.message));
 }
 
+function updateCloseActiveRevisionButton() {
+    const btn = document.getElementById('btn-close-active-rev');
+    if (!btn) return;
+    const activeRev = (auditRevisionsCache || []).find(r => r && r.status === 'active');
+    if (activeRev) {
+        const savedName = localStorage.getItem('audit_rev_name_' + String(activeRev.id));
+        const label = savedName || activeRev.title || (`Ревизия №${activeRev.revision_number || activeRev.id}`);
+        btn.style.display = 'inline-flex';
+        btn.title = `Завершить «${label}» без открытия новой`;
+        btn.innerHTML = `🔒 Завершить ${escapeHtml(label)}`;
+    } else {
+        btn.style.display = 'none';
+    }
+}
+
+function closeActiveAuditRevision() {
+    const activeRev = (auditRevisionsCache || []).find(r => r && r.status === 'active');
+    if (!activeRev) {
+        alert("Сейчас нет активной ревизии.");
+        return;
+    }
+    closeAuditRevision(String(activeRev.id));
+}
+
+function closeAuditRevision(revKey) {
+    const keyStr = String(revKey);
+    const revIdNum = parseInt(keyStr, 10);
+    if (isNaN(revIdNum) || revIdNum <= 0) return;
+
+    const revObj = (auditRevisionsCache || []).find(r => String(r.id) === keyStr) || {};
+    const savedName = localStorage.getItem('audit_rev_name_' + keyStr);
+    const title = savedName || revObj.title || (`Ревизия №${revObj.revision_number || keyStr}`);
+    const actsCount = (auditActsCache || []).filter(a => String(a.revision_id || 1) === keyStr).length;
+
+    if (!confirm(`Завершить «${title}» (${actsCount} актов)?\n\nРевизия перейдёт в статус «🔒 Завершена». Новую ревизию можно будет открыть позже кнопкой «➕ Новая ревизия».`)) {
+        return;
+    }
+
+    fetch(`/api/audit/revisions/${revIdNum}/close`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            showToastMessage(data.message || `Ревизия «${title}» завершена!`);
+            loadAuditActs();
+        } else {
+            alert("Ошибка при завершении ревизии: " + (data.message || "Неизвестная ошибка"));
+        }
+    })
+    .catch(err => alert("Сетевая ошибка: " + err.message));
+}
+
 function renameAuditRevGroup(revKey, currentTitle) {
     const keyStr = String(revKey);
     const saved = localStorage.getItem('audit_rev_name_' + keyStr) || '';
@@ -17006,6 +17060,7 @@ function renderSingleAuditActRow(act, isGrouped, revKey, isExpanded) {
 }
 
 function filterAuditActs() {
+    updateCloseActiveRevisionButton();
     const tbody = document.getElementById("audit-acts-tbody");
     if (!tbody) return;
 
@@ -17187,6 +17242,7 @@ function filterAuditActs() {
                         </div>
                         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                             ${diffBadge}
+                            ${revObj.status === 'active' ? `<button type="button" class="btn btn-secondary" onclick="event.stopPropagation(); closeAuditRevision('${revKey}')" title="Завершить эту ревизию без открытия новой" style="padding: 4px 10px; font-size: 0.78rem; font-weight: 700; border-radius: 6px; background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.4); color: #ff6b6b; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">🔒 Завершить</button>` : ''}
                             <button type="button" class="btn btn-secondary" onclick="event.stopPropagation(); printRevisionGroupSummary('${revKey}')" title="Распечатать сводный отчет по этой ревизии" style="padding: 4px 10px; font-size: 0.78rem; font-weight: 600; border-radius: 6px; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.35); color: #38bdf8; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
                                 🖨️ Сводка
                             </button>

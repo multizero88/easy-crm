@@ -97,6 +97,7 @@ pub fn create_router(state: SharedState) -> Router {
         .route("/api/audit/monthly-turnover", get(audit::monthly_turnover))
         .route("/api/audit/revisions/new", post(audit::create_revision))
         .route("/api/audit/revisions/:id", put(audit::update_revision))
+        .route("/api/audit/revisions/:id/close", post(audit::close_revision))
         .route("/api/audit/discrepancies-report", get(audit::discrepancies_report))
         .route("/api/audit/discrepancies-pdf", get(audit::discrepancies_pdf).post(audit::discrepancies_pdf))
         .route("/api/audit/save-mismatches", post(audit::save_mismatches))

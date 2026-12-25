@@ -1085,6 +1085,86 @@ pub async fn update_revision(
     }
 }
 
+pub async fn close_revision(
+    State(state): State<SharedState>,
+    Path(id): Path<i32>,
+) -> impl IntoResponse {
+    let row = sqlx::query_as::<_, (i32, String, String)>(
+        "SELECT id, title, status FROM audit_revisions WHERE id = $1 LIMIT 1",
+    )
+    .bind(id)
+    .fetch_optional(&state.db)
+    .await;
+
+    let (rev_id, title, status) = match row {
+        Ok(Some(r)) => r,
+        Ok(None) => {
+            return (
+                StatusCode::NOT_FOUND,
+                Json(json!({ "success": false, "message": "Ревизия не найдена" })),
+            );
+        }
+        Err(e) => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "success": false, "message": format!("Ошибка: {}", e) })),
+            );
+        }
+    };
+
+    if status == "closed" {
+        return (
+            StatusCode::OK,
+            Json(json!({
+                "success": true,
+                "id": rev_id,
+                "status": "closed",
+                "message": format!("«{}» уже завершена", title)
+            })),
+        );
+    }
+
+    let acts_count: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM audit_acts WHERE COALESCE(revision_id, 1) = $1",
+    )
+    .bind(rev_id)
+    .fetch_one(&state.db)
+    .await
+    .unwrap_or(0);
+
+    let res = sqlx::query(
+        "UPDATE audit_revisions SET status = 'closed', closed_at = now() AT TIME ZONE 'Asia/Tashkent' WHERE id = $1",
+    )
+    .bind(rev_id)
+    .execute(&state.db)
+    .await;
+
+    match res {
+        Ok(_) => {
+            let _ = sqlx::query(
+                "INSERT INTO audit_logs (event_type, action_title, details, user_name, created_at) VALUES ('audit_revision_close', 'Завершена ревизия', $1, 'Владелец', now() AT TIME ZONE 'Asia/Tashkent')",
+            )
+            .bind(format!("Завершена «{}» ({} актов)", title, acts_count))
+            .execute(&state.db)
+            .await;
+
+            (
+                StatusCode::OK,
+                Json(json!({
+                    "success": true,
+                    "id": rev_id,
+                    "status": "closed",
+                    "message": format!("Ревизия «{}» успешно завершена!", title)
+                })),
+            )
+        }
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "success": false, "message": format!("Ошибка: {}", e) })),
+        ),
+    }
+}
+
 #[derive(Debug, sqlx::FromRow)]
 struct JoinedDiscrepancyReportRow {
     id: i32,

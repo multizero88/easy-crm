@@ -152,7 +152,7 @@
 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0-beta20/dist/css/tabler.min.css">
 
-    <link rel="stylesheet" href="/static/css/style.css?v=3.22.0">
+    <link rel="stylesheet" href="/static/css/style.css?v=3.23.0">
 
     <style>
 
@@ -3926,7 +3926,10 @@
                                 <button type="button" id="btn-expand-all-groups" onclick="toggleAllAuditGroups()" class="btn btn-secondary" style="padding: 10px 12px; border-radius: 8px; font-size: 0.82rem; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; cursor: pointer;" title="Развернуть или свернуть все группы ревизий">
                                     <span>▼ Развернуть все</span>
                                 </button>
-                                <button type="button" id="btn-start-new-rev" onclick="startNewAuditRevision()" class="btn btn-primary" style="padding: 10px 14px; border-radius: 8px; font-size: 0.85rem; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; background: linear-gradient(135deg, #0284c7, #0369a1); color: #fff; border: 1px solid rgba(56, 189, 248, 0.4);" title="Завершить текущую ревизию и начать новую (например: Ревизия №2)">
+                                <button type="button" id="btn-close-active-rev" onclick="closeActiveAuditRevision()" class="btn btn-secondary" style="display: none; padding: 10px 14px; border-radius: 8px; font-size: 0.85rem; font-weight: 700; align-items: center; gap: 6px; cursor: pointer; background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.4); color: #ff6b6b;" title="Завершить текущую активную ревизию без открытия новой">
+                                    🔒 Завершить ревизию
+                                </button>
+                                <button type="button" id="btn-start-new-rev" onclick="startNewAuditRevision()" class="btn btn-primary" style="padding: 10px 14px; border-radius: 8px; font-size: 0.85rem; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; background: linear-gradient(135deg, #0284c7, #0369a1); color: #fff; border: 1px solid rgba(56, 189, 248, 0.4);" title="Завершить текущую ревизию и начать новую (например: Ревизия №3)">
                                     ➕ Новая ревизия
                                 </button>
                             </div>
@@ -7141,7 +7144,7 @@
 
     <script src="/static/js/html5-qrcode.min.js"></script>
     <script>window.EASY_CRM_VERSION = "{{ app_version }}";</script>
-    <script src="/static/js/app.js?v=3.22.0"></script>
+    <script src="/static/js/app.js?v=3.23.0"></script>
 
 
 

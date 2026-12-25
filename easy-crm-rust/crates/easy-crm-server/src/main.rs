@@ -25,7 +25,7 @@ async fn main() -> anyhow::Result<()> {
 
     let static_dir = std::env::var("STATIC_DIR").unwrap_or_else(|_| "./static".into());
     let templates_dir = std::env::var("TEMPLATES_DIR").unwrap_or_else(|_| "./templates".into());
-    let version = std::env::var("APP_VERSION").unwrap_or_else(|_| "3.22 (Rust Server)".into());
+    let version = std::env::var("APP_VERSION").unwrap_or_else(|_| "3.23 (Rust Server)".into());
 
     let addr = SocketAddr::from(([0, 0, 0, 0], port));
     let listener = tokio::net::TcpListener::bind(addr).await?;
