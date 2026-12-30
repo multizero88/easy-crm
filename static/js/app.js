@@ -6325,6 +6325,22 @@ function submitEditProduct(e) {
 
             loadProducts();
 
+            if (data.restock_recorded) {
+
+                if (typeof showToastMessage === 'function') {
+
+                    showToastMessage(data.message || `Оформлено пополнение (+${data.restocked_quantity || addedQty} шт.)`);
+
+                }
+
+                if (typeof loadPurchases === 'function') {
+
+                    loadPurchases();
+
+                }
+
+            }
+
             // If the user added more stock, open print preview dialog with the exact quantity added
 
             if (addedQty > 0 && data.product) {

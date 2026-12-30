@@ -536,6 +536,16 @@ pub async fn create(
         .into_response()
 }
 
+/// Computes how many units should be recorded as a restock when editing product stock.
+fn compute_edit_restock_delta(prev_stock: i32, new_stock: i32) -> Option<i32> {
+    let base = prev_stock.max(0);
+    if new_stock > base {
+        Some(new_stock - base)
+    } else {
+        None
+    }
+}
+
 pub async fn update(
     State(state): State<SharedState>,
     Path(id): Path<i32>,
@@ -577,6 +587,33 @@ pub async fn update(
     let mut tx = match state.db.begin().await {
         Ok(t) => t,
         Err(e) => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "success": false, "message": format!("Ошибка БД: {}", e) })),
+            )
+                .into_response();
+        }
+    };
+
+    let prev_row = sqlx::query_as::<_, (i32, Option<Decimal>, Option<String>)>(
+        "SELECT stock, cost_price, supplier FROM products WHERE id = $1 FOR UPDATE",
+    )
+    .bind(id)
+    .fetch_optional(&mut *tx)
+    .await;
+
+    let (prev_stock, prev_cost, prev_supplier) = match prev_row {
+        Ok(Some(r)) => r,
+        Ok(None) => {
+            let _ = tx.rollback().await;
+            return (
+                StatusCode::NOT_FOUND,
+                Json(json!({ "success": false, "message": "Товар не найден" })),
+            )
+                .into_response();
+        }
+        Err(e) => {
+            let _ = tx.rollback().await;
             return (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 Json(json!({ "success": false, "message": format!("Ошибка БД: {}", e) })),
@@ -683,6 +720,51 @@ pub async fn update(
     .execute(&mut *tx)
     .await;
 
+    let added_qty_opt = compute_edit_restock_delta(prev_stock, payload.stock);
+    if let Some(added_qty) = added_qty_opt {
+        let purchase_price = if cost_price > Decimal::ZERO {
+            cost_price
+        } else {
+            prev_cost.unwrap_or(Decimal::ZERO)
+        };
+        let purchase_supplier = if !clean_supplier.is_empty() {
+            clean_supplier
+        } else {
+            prev_supplier
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .unwrap_or("Неизвестный")
+        };
+
+        let _ = sqlx::query(
+            r#"
+            INSERT INTO purchases (product_id, quantity, purchase_price, supplier, status, purchase_date)
+            VALUES ($1, $2, $3, $4, 'paid', now() AT TIME ZONE 'Asia/Tashkent')
+            "#,
+        )
+        .bind(id)
+        .bind(added_qty)
+        .bind(purchase_price)
+        .bind(purchase_supplier)
+        .execute(&mut *tx)
+        .await;
+
+        let _ = sqlx::query(
+            r#"
+            INSERT INTO audit_logs (event_type, action_title, details, user_name, created_at)
+            VALUES ('product_restock', $1, $2, 'Владелец', now() AT TIME ZONE 'Asia/Tashkent')
+            "#,
+        )
+        .bind(format!("Оприходование товара: {}", final_name))
+        .bind(format!(
+            "Поступило при редактировании: +{} шт. ({} -> {}) по цене {} сум (Поставщик: {})",
+            added_qty, prev_stock, payload.stock, purchase_price, purchase_supplier
+        ))
+        .execute(&mut *tx)
+        .await;
+    }
+
     if let Err(e) = tx.commit().await {
         return (
             StatusCode::INTERNAL_SERVER_ERROR,
@@ -691,9 +773,20 @@ pub async fn update(
             .into_response();
     }
 
+    let msg = match added_qty_opt {
+        Some(q) => format!("Товар обновлен (+{} шт. оформлено как пополнение)", q),
+        None => "Товар обновлен".to_string(),
+    };
+
     (
         StatusCode::OK,
-        Json(json!({ "success": true, "message": "Товар обновлен", "product": updated })),
+        Json(json!({
+            "success": true,
+            "message": msg,
+            "restock_recorded": added_qty_opt.is_some(),
+            "restocked_quantity": added_qty_opt.unwrap_or(0),
+            "product": updated
+        })),
     )
         .into_response()
 }
@@ -1197,4 +1290,18 @@ pub async fn mass_update(
         }
     }
     Json(json!({ "success": true, "message": "Товары массово обновлены" }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::compute_edit_restock_delta;
+
+    #[test]
+    fn compute_edit_restock_delta_records_only_increases() {
+        assert_eq!(compute_edit_restock_delta(0, 10), Some(10));
+        assert_eq!(compute_edit_restock_delta(5, 8), Some(3));
+        assert_eq!(compute_edit_restock_delta(-2, 4), Some(4));
+        assert_eq!(compute_edit_restock_delta(5, 5), None);
+        assert_eq!(compute_edit_restock_delta(5, 2), None);
+    }
 }
